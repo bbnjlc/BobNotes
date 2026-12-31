@@ -3,7 +3,7 @@
   "short_name": "Beleške",
   "description": "Jednostavne beleške u stilu iPhone aplikacije Beleške.",
   "lang": "sr",
-  "start_url": "./beleske.html",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
