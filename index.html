@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Beleške</title>
+<style>
+:root{
+  --bg:#f2f2f7; --panel:#ffffff; --sidebar:#f2f2f7;
+  --text:#000000; --sec:#8e8e93; --sep:#c6c6c8;
+  --sel:#e5e5ea; --selfolder:rgba(255,204,0,.28); --btn:#e0a800;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#000000; --panel:#1c1c1e; --sidebar:#1c1c1e;
+    --text:#ffffff; --sec:#8e8e93; --sep:#38383a;
+    --sel:#2c2c2e; --selfolder:rgba(255,214,10,.22); --btn:#ffd60a;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--text);overflow:hidden;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+}
+.app{
+  display:flex;height:100vh;height:100dvh;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+.col{height:100%;display:flex;flex-direction:column;min-width:0}
+
+/* Sidebar (folders) */
+.sidebar{width:240px;flex-shrink:0;background:var(--sidebar);border-right:1px solid var(--sep);padding:8px}
+.side-title{font-size:28px;font-weight:700;padding:12px 10px 10px}
+.folder{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:9px 12px;border-radius:10px;font-size:17px;cursor:pointer;
+}
+.folder.active{background:var(--selfolder)}
+.fc{color:var(--sec);font-size:15px}
+
+/* Notes list */
+.list{width:300px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--sep)}
+.list-head{padding:4px 16px 8px}
+.list-head h2{font-size:34px;font-weight:700;letter-spacing:.2px;margin-bottom:8px}
+.search input{
+  width:100%;height:36px;border:0;border-radius:10px;background:var(--sel);
+  padding:0 12px;font:inherit;font-size:17px;color:var(--text);outline:none;
+}
+.search input::placeholder{color:var(--sec)}
+.items{flex:1;overflow-y:auto;padding:0 8px 8px}
+.gh{font-size:13px;color:var(--sec);font-weight:600;padding:14px 12px 6px}
+.item{padding:10px 12px;border-radius:10px;cursor:pointer}
+.item.sel{background:var(--sel)}
+.it-t{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it-d{font-size:14px;color:var(--sec);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.none{color:var(--sec);text-align:center;padding:40px 12px}
+.foot{
+  height:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  color:var(--sec);font-size:13px;border-top:1px solid var(--sep);
+}
+
+/* Editor */
+.editor{flex:1;background:var(--panel);min-width:0}
+.editor .bar{justify-content:flex-end}
+.ed-wrap{flex:1;display:flex;flex-direction:column;padding:0 20px;min-height:0}
+.title{
+  border:0;background:transparent;font:inherit;font-size:24px;font-weight:700;
+  color:var(--text);outline:none;padding:8px 0 6px;
+}
+.title::placeholder{color:var(--sec)}
+.body{
+  flex:1;border:0;background:transparent;resize:none;outline:none;font:inherit;
+  font-size:17px;line-height:1.5;color:var(--text);padding:6px 0 24px;
+}
+.body::placeholder{color:var(--sec)}
+.empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--sec);font-size:17px}
+
+/* Top bars and buttons */
+.bar{height:52px;flex-shrink:0;display:flex;align-items:center;gap:6px;padding:0 12px}
+.spacer{flex:1}
+.btn{
+  background:none;border:0;color:var(--btn);font:inherit;font-size:17px;
+  cursor:pointer;padding:8px 6px;display:inline-flex;align-items:center;
+}
+.btn.back{display:none}
+.btn.icon svg{width:22px;height:22px;stroke:var(--btn);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn:active{opacity:.5}
+
+/* Desktop: three columns; mobile: one column at a time */
+@media (max-width:699px){
+  .sidebar,.list,.editor{width:100%;border:0}
+  .btn.back{display:inline-flex}
+  .app[data-view="folders"] .list,
+  .app[data-view="folders"] .editor,
+  .app[data-view="list"] .sidebar,
+  .app[data-view="list"] .editor,
+  .app[data-view="editor"] .sidebar,
+  .app[data-view="editor"] .list{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-view="folders">
+
+  <aside class="col sidebar">
+    <div class="side-title">Fascikle</div>
+    <ul id="folders" style="list-style:none"></ul>
+  </aside>
+
+  <section class="col list">
+    <header class="bar">
+      <button class="btn back" id="backToFolders">‹ Fascikle</button>
+      <span class="spacer"></span>
+      <button class="btn icon" id="newNoteList" title="Nova beleška" aria-label="Nova beleška">
+        <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>
+      </button>
+    </header>
+    <div class="list-head">
+      <h2 id="folderTitle">Sve beleške</h2>
+      <div class="search"><input id="search" placeholder="Pretraga" autocomplete="off"></div>
+    </div>
+    <div id="items" class="items"></div>
+    <footer class="foot" id="count"></footer>
+  </section>
+
+  <section class="col editor">
+    <header class="bar">
+      <button class="btn back" id="backToList">‹ Beleške</button>
+      <span class="spacer"></span>
+      <button class="btn icon" id="delBtn" title="Obriši belešku" aria-label="Obriši belešku">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+      </button>
+      <button class="btn icon" id="newNoteEd" title="Nova beleška" aria-label="Nova beleška">
+        <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>
+      </button>
+    </header>
+    <div id="emptyEd" class="empty">Izaberi belešku ili napravi novu</div>
+    <div id="edWrap" class="ed-wrap" hidden>
+      <input id="title" class="title" placeholder="Naslov" autocomplete="off">
+      <textarea id="body" class="body" placeholder="Počni da pišeš..."></textarea>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const FOLDERS = [
+  {id:'all', name:'Sve beleške'},
+  {id:'notes', name:'Beleške'},
+  {id:'lists', name:'Liste'}
+];
+const KEY = 'beleske_v1';
+const $ = s => document.querySelector(s);
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function esc(s){ return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function loadNotes(){
+  try{
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if(Array.isArray(d)) return d;
+  }catch(e){}
+  return [{
+    id:uid(), title:'Dobrodošli', folder:'notes', updated:Date.now(),
+    body:'Ovo je tvoja nova aplikacija za beleške.\n\nNapravi belešku dugmetom za pisanje ili pretraži beleške poljem za pretragu.'
+  }];
+}
+let notes = loadNotes();
+let st = {folder:'all', sel:null, q:''};
+
+function persist(){
+  try{ localStorage.setItem(KEY, JSON.stringify(notes)); }catch(e){}
+}
+function parts(n){
+  const lines = n.body.split('\n').map(l => l.trim()).filter(Boolean);
+  if(n.title) return {t:n.title, s:lines[0] || ''};
+  return {t:lines[0] || 'Nova beleška', s:lines[1] || ''};
+}
+function groupOf(ts){
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  if(ts >= today) return 'Danas';
+  if(ts >= today - 86400000) return 'Juče';
+  if(ts >= today - 7*86400000) return 'Prethodnih 7 dana';
+  return 'Ranije';
+}
+function fmtDate(ts){
+  const d = new Date(ts), now = new Date();
+  if(d.toDateString() === now.toDateString())
+    return d.toLocaleTimeString('sr-RS', {hour:'2-digit', minute:'2-digit'});
+  if(now - d < 7*86400000)
+    return d.toLocaleDateString('sr-RS', {weekday:'long'});
+  return d.toLocaleDateString('sr-RS', {day:'numeric', month:'numeric', year:'2-digit'});
+}
+function pl(n){
+  if(n%10===1 && n%100!==11) return 'beleška';
+  if(n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20)) return 'beleške';
+  return 'beleški';
+}
+
+function renderFolders(){
+  $('#folders').innerHTML = FOLDERS.map(f => {
+    const c = f.id === 'all' ? notes.length : notes.filter(n => n.folder === f.id).length;
+    return `<li class="folder${st.folder===f.id?' active':''}" data-id="${f.id}"><span>${f.name}</span><span class="fc">${c}</span></li>`;
+  }).join('');
+}
+
+function renderList(){
+  const arr = notes
+    .filter(n => (st.folder==='all' || n.folder===st.folder) && (!st.q || (n.title+' '+n.body).toLowerCase().includes(st.q)))
+    .sort((a,b) => b.updated - a.updated);
+  const scroll = $('#items').scrollTop;
+  $('#folderTitle').textContent = FOLDERS.find(f => f.id === st.folder).name;
+  if(!arr.length){
+    $('#items').innerHTML = `<p class="none">${st.q ? 'Nema rezultata' : 'Nema beleški'}</p>`;
+  }else{
+    const groups = {};
+    arr.forEach(n => (groups[groupOf(n.updated)] ||= []).push(n));
+    $('#items').innerHTML = ['Danas','Juče','Prethodnih 7 dana','Ranije']
+      .filter(k => groups[k])
+      .map(k => `<div class="gh">${k}</div>` + groups[k].map(n => {
+        const p = parts(n);
+        return `<div class="item${st.sel===n.id?' sel':''}" data-id="${n.id}">
+                  <div class="it-t">${esc(p.t)}</div>
+                  <div class="it-d">${fmtDate(n.updated)}&nbsp; ${esc(p.s)}</div>
+                </div>`;
+      }).join('')).join('');
+  }
+  $('#items').scrollTop = scroll;
+  $('#count').textContent = arr.length + ' ' + pl(arr.length);
+}
+
+function renderEditor(){
+  const n = notes.find(x => x.id === st.sel);
+  $('#emptyEd').hidden = !!n;
+  $('#edWrap').hidden = !n;
+}
+
+function renderAll(){ renderFolders(); renderList(); renderEditor(); }
+
+function setView(v){ $('#app').dataset.view = v; }
+
+function openNote(id){
+  const n = notes.find(x => x.id === id);
+  if(!n) return;
+  st.sel = id;
+  $('#title').value = n.title;
+  $('#body').value = n.body;
+  renderAll();
+}
+
+function onEdit(){
+  const n = notes.find(x => x.id === st.sel);
+  if(!n) return;
+  n.title = $('#title').value;
+  n.body = $('#body').value;
+  n.updated = Date.now();
+  persist();
+  renderList();
+}
+
+function newNote(){
+  const n = {
+    id:uid(), title:'', body:'', updated:Date.now(),
+    folder: st.folder === 'all' ? 'notes' : st.folder
+  };
+  notes.unshift(n);
+  persist();
+  st.sel = n.id;
+  $('#title').value = '';
+  $('#body').value = '';
+  renderAll();
+  setView('editor');
+  $('#title').focus();
+}
+
+function delNote(){
+  if(!st.sel) return;
+  if(!confirm('Obrisati ovu belešku?')) return;
+  notes = notes.filter(n => n.id !== st.sel);
+  st.sel = null;
+  persist();
+  renderAll();
+  setView('list');
+}
+
+$('#folders').addEventListener('click', e => {
+  const li = e.target.closest('.folder');
+  if(!li) return;
+  st.folder = li.dataset.id;
+  st.q = '';
+  $('#search').value = '';
+  renderAll();
+  setView('list');
+});
+$('#items').addEventListener('click', e => {
+  const it = e.target.closest('.item');
+  if(!it) return;
+  openNote(it.dataset.id);
+  setView('editor');
+});
+$('#search').addEventListener('input', e => {
+  st.q = e.target.value.trim().toLowerCase();
+  renderList();
+});
+$('#title').addEventListener('input', onEdit);
+$('#body').addEventListener('input', onEdit);
+$('#newNoteList').addEventListener('click', newNote);
+$('#newNoteEd').addEventListener('click', newNote);
+$('#delBtn').addEventListener('click', delNote);
+$('#backToFolders').addEventListener('click', () => setView('folders'));
+$('#backToList').addEventListener('click', () => setView('list'));
+
+renderAll();
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
