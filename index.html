@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f2f2f7">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="application-name" content="Beleške">
+<meta name="application-name" content="Notes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Beleške</title>
+<title>Notes</title>
 <style>
 :root{
   --bg:#f2f2f7; --panel:#ffffff; --sidebar:#f2f2f7;
@@ -122,7 +122,7 @@ body{
     <header class="bar">
       <button class="btn back" id="backToFolders">‹ Folders</button>
       <span class="spacer"></span>
-      <button class="btn icon" id="newNoteList" title="New" aria-label="Nova beleška">
+      <button class="btn icon" id="newNoteList" title="New" aria-label="New note">
         <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>
       </button>
     </header>
@@ -138,17 +138,17 @@ body{
     <header class="bar">
       <button class="btn back" id="backToList">‹ Beleške</button>
       <span class="spacer"></span>
-      <button class="btn icon" id="delBtn" title="Obriši belešku" aria-label="Obriši belešku">
+      <button class="btn icon" id="delBtn" title="Obriši belešku" aria-label="Delete">
         <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
       </button>
-      <button class="btn icon" id="newNoteEd" title="Nova beleška" aria-label="Nova beleška">
+      <button class="btn icon" id="newNoteEd" title="New note" aria-label="New note">
         <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>
       </button>
     </header>
-    <div id="emptyEd" class="empty">Izaberi belešku ili napravi novu</div>
+    <div id="emptyEd" class="empty">Chose or make new</div>
     <div id="edWrap" class="ed-wrap" hidden>
       <input id="title" class="title" placeholder="Naslov" autocomplete="off">
-      <textarea id="body" class="body" placeholder="Počni da pišeš..."></textarea>
+      <textarea id="body" class="body" placeholder="Start typing..."></textarea>
     </div>
   </section>
 
@@ -156,9 +156,9 @@ body{
 
 <script>
 const FOLDERS = [
-  {id:'all', name:'Sve beleške'},
-  {id:'notes', name:'Beleške'},
-  {id:'lists', name:'Liste'}
+  {id:'all', name:'All notes'},
+  {id:'notes', name:'Notes'},
+  {id:'lists', name:'Lists'}
 ];
 const KEY = 'beleske_v1';
 const $ = s => document.querySelector(s);
